@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d');
 const TILE=40,MW=46,MH=46,keys={},padKeys={};
 let active='farm',last=0,clock=0,toastT,autosave=0,zoom=1,dpr=1,vw=0,vh=0,facing={x:0,y:1},walk=0,moving=false,casting=null,cooldown=0,parts=[],floats=[],uiT=0,sheetSig='';
-const fresh=()=>({x:MW*TILE/2,y:MH*TILE/2,day:1,time:480,coins:100,wood:0,stone:0,seeds:6,carrot:0,turnip:0,berry:2,fish:0,perch:0,bluegill:0,carp:0,trout:0,golden:0,seaBass:0,herb:0,soup:0,salad:0,grilled:0,tea:0,plots:{},journal:['섬에서의 새로운 하루. 오늘은 무엇을 해볼까?'],fishSeen:[],recipes:[],farmXP:0,selectedSeed:'carrot'});
+const fresh=()=>({x:MW*TILE/2,y:MH*TILE/2,day:1,time:480,coins:100,wood:0,stone:0,seeds:6,carrot:0,turnip:0,berry:2,fish:0,perch:0,bluegill:0,carp:0,trout:0,golden:0,seaBass:0,herb:0,soup:0,salad:0,grilled:0,tea:0,plots:{},journal:['섬에서의 새로운 하루. 오늘은 무엇을 해볼까?'],fishSeen:[],recipes:[],farmXP:0,selectedSeed:'carrot',house:null,inside:false});
 let s=fresh();
 const itemNames={wood:'나무',stone:'돌',seeds:'씨앗',carrot:'당근',turnip:'순무',berry:'산딸기',perch:'농어',bluegill:'블루길',carp:'잉어',trout:'송어',golden:'황금잉어',seaBass:'농어(바다)',herb:'허브',soup:'야채 수프',salad:'산뜻한 샐러드',grilled:'생선구이',tea:'허브차'};
 const icons={wood:'🪵',stone:'🪨',seeds:'🌰',carrot:'🥕',turnip:'🧅',berry:'🍓',perch:'🐟',bluegill:'🐠',carp:'🐟',trout:'🐟',golden:'✨',seaBass:'🐡',herb:'🌿',soup:'🍲',salad:'🥗',grilled:'🍢',tea:'🍵'};
@@ -23,7 +23,7 @@ const center=(x,y)=>[(x+.5)*TILE,(y+.5)*TILE];
 
 /* ───────── 그림 도구 ───────── */
 function ell(c,x,y,rx,ry,col,rot=0){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);c.fill()}
-function rr(c,x,y,w,h,r,col){c.fillStyle=col;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill()}
+function rr(c,x,y,w,h,r,col){c.fillStyle=col;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,Math.min(Math.min(w,h)/2,r*1.25));else c.rect(x,y,w,h);c.fill()}
 function sprite(w,h,fn){let cv=document.createElement('canvas');cv.width=w*3;cv.height=h*3;let c=cv.getContext('2d');c.scale(3,3);fn(c);return{cv,w,h}}
 
 const treeSprites=[0,1,2].map(i=>sprite(70,86,c=>{
@@ -130,6 +130,40 @@ function drawPlayer(t){
  // 네모난 밀짚모자
  rr(c,x-13,by-30,26,5,2,'#d9a94e');rr(c,x-8,by-36,16,7,3,'#efc766');rr(c,x-8,by-31,16,2,1,'#c85548');
 }
+/* ───────── 집 ───────── */
+function drawHouse(x,y,t){
+ const c=ctx,px=x*TILE+40,py=y*TILE+40;
+ // 그림자, 벽, 지붕, 창문, 문
+ ell(c,px,py+27,55,13,'#0003');
+ rr(c,px-43,py-12,86,57,8,'#e8c995');
+ rr(c,px-48,py-43,96,42,7,'#a95643');
+ rr(c,px-42,py-38,84,31,5,'#c96b50');
+ rr(c,px-33,py+1,22,22,5,'#9bd2d0');rr(c,px+11,py+1,22,22,5,'#9bd2d0');
+ rr(c,px-9,py+15,18,30,5,'#765039');rr(c,px+3,py+28,3,3,1,'#f4d17a');
+ rr(c,px-5,py-50,10,17,3,'#8a5945');
+ // 작은 현관 발판과 화분
+ rr(c,px-17,py+43,34,7,3,'#a9784e');
+ rr(c,px+39,py+28,9,12,3,'#bd8056');rr(c,px+41,py+18,5,13,2,'#57934f');
+}
+function drawInterior(t){
+ const c=ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);
+ c.fillStyle='#b9815c';c.fillRect(0,0,vw,vh);
+ const pad=Math.min(26,vw*.06),top=Math.min(35,vh*.08),w=vw-pad*2,h=vh-top-18;
+ rr(c,pad,top,w,h,18,'#f2d9ad');
+ // 바닥 판자
+ for(let y=top+h*.58;y<top+h;y+=18){c.strokeStyle='#d6b17c';c.lineWidth=2;c.beginPath();c.moveTo(pad+5,y);c.lineTo(pad+w-5,y);c.stroke()}
+ // 벽 장식과 창문
+ rr(c,pad+w*.36,top+18,w*.28,h*.27,10,'#8b6045');rr(c,pad+w*.39,top+23,w*.22,h*.21,7,'#9ed4d0');
+ c.strokeStyle='#f8e6bd';c.lineWidth=4;c.beginPath();c.moveTo(pad+w*.5,top+24);c.lineTo(pad+w*.5,top+h*.27);c.moveTo(pad+w*.39,top+h*.16);c.lineTo(pad+w*.61,top+h*.16);c.stroke();
+ // 침대
+ rr(c,pad+22,top+h*.48,w*.34,h*.29,12,'#9b6951');rr(c,pad+29,top+h*.51,w*.31,h*.23,9,'#e7a6a0');rr(c,pad+35,top+h*.53,w*.12,h*.09,6,'#fff0d6');
+ // 러그와 테이블
+ rr(c,pad+w*.49,top+h*.68,w*.28,h*.12,12,'#d6a56d');rr(c,pad+w*.55,top+h*.57,w*.17,h*.15,8,'#9b6845');
+ // 화분
+ rr(c,pad+w*.82,top+h*.68,22,24,5,'#bd8056');rr(c,pad+w*.86,top+h*.55,5,22,3,'#4f8c50');rr(c,pad+w*.79,top+h*.58,12,8,4,'#69a85b');rr(c,pad+w*.87,top+h*.53,13,8,4,'#79b965');
+ c.fillStyle='#6c4b32';c.font='bold 16px system-ui';c.textAlign='center';c.fillText('MY LITTLE HOME',vw/2,top+h-12);
+}
+
 /* ───────── 화면 ───────── */
 function resize(){
  const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);vw=r.width;vh=r.height;
@@ -140,6 +174,7 @@ new ResizeObserver(resize).observe(canvas);
 
 function draw(t){
  if(!vw||!vh)return;
+ if(s.inside){drawInterior(t);return;}
  const c=ctx,w=vw/zoom,h=vh/zoom,cx=s.x-w/2,cy=s.y-h/2+10;
  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#33798f';c.fillRect(0,0,vw,vh);
  c.setTransform(dpr*zoom,0,0,dpr*zoom,-cx*dpr*zoom,-cy*dpr*zoom);
@@ -149,6 +184,7 @@ function draw(t){
  const target=findTarget();
  if(target&&target.kind!=='none'){const[tx,ty]=center(target.x,target.y),p=Math.sin(t*5)*1.5;c.strokeStyle='#fff7c8';c.lineWidth=2;c.setLineDash([7,5]);c.beginPath();c.ellipse(tx,ty+6,20+p,14+p,0,0,7);c.stroke();c.setLineDash([])}
  const objs=[{y:s.y+8,f:()=>drawPlayer(t)}];
+ if(s.house)objs.push({y:(s.house.y+2)*TILE,f:()=>drawHouse(s.house.x,s.house.y,t)});
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   if(s.plots[x+','+y])continue;
   const type=ground(x,y);if(type!=='tree'&&type!=='rock'&&type!=='flower')continue;
@@ -190,6 +226,7 @@ const mapBase=document.createElement('canvas');mapBase.width=MW;mapBase.height=M
 function drawMini(){
  const k=176/MW;mctx.imageSmoothingEnabled=false;mctx.drawImage(mapBase,0,0,176,176);
  for(const key in s.plots){const[x,y]=key.split(',').map(Number);mctx.fillStyle=s.plots[key].stage>=3?'#ffe35c':'#8a5a35';mctx.fillRect(x*k-1,y*k-1,6,6)}
+ if(s.house){mctx.fillStyle='#b85f45';mctx.fillRect((s.house.x+1)*k-3,(s.house.y+1)*k-3,7,7)}
  const px=s.x/TILE*k,py=s.y/TILE*k;mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(px,py,7,0,7);mctx.fill();mctx.fillStyle='#e8503f';mctx.beginPath();mctx.arc(px,py,4.5,0,7);mctx.fill();
 }
 
@@ -215,16 +252,19 @@ function pickFront(a){
  return p&&{kind:kinds[p.t],x:p.x,y:p.y};
 }
 function findTarget(){
+ if(s.inside)return{kind:'none'};
  if(casting)return{kind:'cast',x:casting.x,y:casting.y};
+ if(s.house){const hx=(s.house.x+1)*TILE,hy=(s.house.y+1)*TILE;if(Math.hypot(s.x-hx,s.y-(hy+22))<82)return{kind:'home',x:s.house.x+1,y:s.house.y+1};}
  const a=around(),pick=(f,kind)=>{const p=a.find(f);return p&&{kind,x:p.x,y:p.y}};
  return pick(p=>p.plot&&p.plot.stage>=3,'harvest')||pick(p=>p.plot&&!p.plot.watered&&p.plot.stage<3,'water')
   ||pickFront(a)||pick(p=>!p.plot&&p.t==='grass','berry')||{kind:'none'};
 }
-const actionUI={harvest:['🧺','수확'],water:['💧','물 주기'],tree:['🪓','나무 모으기'],rock:['⛏️','돌 줍기'],flower:['🌿','허브 따기'],fish:['🎣','낚시'],berry:['🍓','산딸기 따기'],cast:['⏳','기다리는 중'],none:['✋','살펴보기']};
+const actionUI={harvest:['🧺','수확'],water:['💧','물 주기'],tree:['🪓','나무 모으기'],rock:['⛏️','돌 줍기'],flower:['🌿','허브 따기'],fish:['🎣','낚시'],berry:['🍓','산딸기 따기'],cast:['⏳','기다리는 중'],none:['✋','살펴보기'],home:['🏠','집에 들어가기']};
 
 function interact(){
  if(cooldown>0||casting)return;
  const p=findTarget();cooldown=.32;
+ if(p.kind==='home'){enterHouse();return}
  if(p.kind==='none'){toast('주변을 천천히 둘러보자.');return}
  const[tx,ty]=center(p.x,p.y);
  if(Math.abs(tx-s.x)+Math.abs(ty-s.y)>8){const l=Math.hypot(tx-s.x,ty-s.y);facing={x:(tx-s.x)/l,y:(ty-s.y)/l}}
@@ -297,6 +337,43 @@ function cook(type){
  log(itemNames[type]+'를 만들었다.');float(`${icons[type]} ${itemNames[type]}`);toast(itemNames[type]+' 완성!');render();
 }
 
+/* ───────── 집 시스템 ───────── */
+function findHouseSite(){
+ const px=Math.floor(s.x/TILE),py=Math.floor(s.y/TILE),spots=[];
+ for(let y=py-7;y<=py+7;y++)for(let x=px-7;x<=px+7;x++){
+  if(x<1||y<1||x>=MW-2||y>=MH-2)continue;
+  let ok=true;
+  for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++){
+   if(ground(x+xx,y+yy)!=='grass'||s.plots[(x+xx)+','+(y+yy)])ok=false;
+  }
+  if(ground(x+1,y+2)!=='grass'||s.plots[(x+1)+','+(y+2)])ok=false;
+  const d=Math.hypot(x+1-px,y+1-py);if(ok&&d>=2.5)spots.push({x,y,d});
+ }
+ spots.sort((a,b)=>a.d-b.d);return spots[0]||null;
+}
+function buildHouse(){
+ if(s.house){toast('이미 집이 있어. 집 메뉴에서 들어갈 수 있어.');return}
+ if(s.wood<12||s.stone<6||s.coins<30){toast('집을 지으려면 나무 12개, 돌 6개, 코인 30개가 필요해.');return}
+ const site=findHouseSite();if(!site){toast('집을 지을 빈 땅을 찾지 못했어.');return}
+ s.wood-=12;s.stone-=6;s.coins-=30;s.house={x:site.x,y:site.y};
+ log('섬에 작은 집을 지었다.');toast('🏠 나만의 집이 완성됐어!');render();drawMini();
+}
+function enterHouse(){
+ if(!s.house){toast('먼저 집을 지어야 해.');return}
+ s.inside=true;clearInput();$('scene').classList.add('inside');$('homeInside').hidden=false;toast('집에 들어왔어. 편하게 쉬어 보자.');
+}
+function leaveHouse(){
+ s.inside=false;$('scene').classList.remove('inside');$('homeInside').hidden=true;
+ if(s.house){s.x=(s.house.x+1)*TILE;s.y=(s.house.y+2)*TILE+18;facing={x:0,y:1}}
+ render();
+}
+function restAtHome(){
+ if(!s.inside)return;
+ s.day++;s.time=480;s.inside=false;$('scene').classList.remove('inside');$('homeInside').hidden=true;
+ if(s.house){s.x=(s.house.x+1)*TILE;s.y=(s.house.y+2)*TILE+18;facing={x:0,y:1}}
+ log('집에서 푹 쉬고 새로운 아침을 맞았다.');toast('☀️ 좋은 아침! DAY '+s.day);save(true);render();
+}
+
 /* ───────── UI ───────── */
 function goal(){
  const plots=Object.values(s.plots);
@@ -307,7 +384,8 @@ function goal(){
  if(!s.recipes.length)return'재료를 모아 🍲 요리 만들기';
  if(s.fishSeen.length<6)return`낚시 도감 채우기 (${s.fishSeen.length}/6)`;
  if(s.recipes.length<4)return`요리 모두 발견하기 (${s.recipes.length}/4)`;
- return'섬에서 느긋한 하루 보내기';
+ if(!s.house)return'나무 12개와 돌 6개를 모아 나만의 집 짓기';
+ return'나만의 집에서 쉬며 섬 생활 즐기기';
 }
 function updateHeader(){
  $('daytime').textContent=`DAY ${String(s.day).padStart(2,'0')} · ${String(Math.floor(s.time/60)%24).padStart(2,'0')}:${String(Math.floor(s.time%60)).padStart(2,'0')}`;
@@ -332,6 +410,12 @@ function render(){
    +`<h3>낚시 도감 ${s.fishSeen.length} / 6</h3><div class="griditems">`
    +fishTypes.map(k=>s.fishSeen.includes(k)?`<div class="tile"><em>${icons[k]}</em>${itemNames[k]}<b>◈ ${fishPrice[k]}</b></div>`:`<div class="tile"><em>❔</em>미발견<b>-</b></div>`).join('')
    +`</div><p class="note">연못과 바다에서 잡히는 물고기가 달라.</p>`;
+ }else if(active==='house'){
+  if(!s.house){h=row('나만의 집 짓기','나무 12개 + 돌 6개 + ◈ 30','건설','buildHouse',s.wood<12||s.stone<6||s.coins<30)
+   +`<p class="note">섬의 빈 풀밭에 작은 집을 지어. 재료는 나무와 돌을 모아 얻을 수 있어.</p>`;
+  }else{h=`<div class="tile"><em>🏡</em>나만의 작은 집<b>완성!</b></div>`
+   +row('집 안으로 들어가기','집에서 쉬거나 바깥으로 나갈 수 있어.','들어가기','enterHouse')
+   +`<p class="note">집 가까이에서 큰 행동 버튼을 눌러도 들어갈 수 있어.</p>`;}
  }else if(active==='cook'){
   h=Object.keys(dishes).map(k=>row(`${icons[k]} ${itemNames[k]}`,`${dishes[k].need} · 판매가 ◈${dishes[k].price} · 보유 ${s[k]}`,'요리','cook:'+k,!canCook(k))).join('')
    +row('음식 모두 판매','만든 음식을 코인으로 바꿔.','판매','sellFood',!Object.keys(dishes).some(k=>s[k]>0));
@@ -350,7 +434,7 @@ function setTab(tab,toggle){
  $('sheet').scrollTop=0;clearInput();render();
 }
 function closeSheet(){$('side').classList.remove('open')}
-const acts={plant,seed:chooseSeed,buy:buySeeds,water:()=>water(),harvest:()=>harvest(),fish,sellFish,sellFood};
+const acts={plant,seed:chooseSeed,buy:buySeeds,water:()=>water(),harvest:()=>harvest(),fish,sellFish,sellFood,buildHouse,enterHouse};
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const[a,arg]=b.dataset.act.split(':');a==='cook'?cook(arg):acts[a]()});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab,true));
 $('closeSheet').onclick=closeSheet;
@@ -394,6 +478,7 @@ $('helpBtn').onclick=openHelp;$('startBtn').onclick=closeHelp;
 function solid(x,y){
  const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),t=ground(tx,ty);
  if(t==='water')return true;
+ if(s.house){const hx=(s.house.x+1)*TILE,hy=(s.house.y+1)*TILE;if(Math.abs(x-hx)<43&&Math.abs(y-(hy+5))<34)return true}
  if(s.plots[tx+','+ty])return false;
  const[cx,cy]=center(tx,ty),d=Math.hypot(x-cx,y-cy);
  const radius=t==='pond'?15:t==='tree'?11:t==='rock'?13:0;
@@ -419,10 +504,10 @@ function tick(dt){
  autosave+=dt;if(autosave>10){autosave=0;save(true)}
 }
 function save(auto){try{localStorage.setItem('bth_v03',JSON.stringify(s));if(!auto)toast('탐험 기록을 저장했어.')}catch(e){if(!auto)toast('저장 공간을 확인해줘.')}}
-function load(){try{const d=JSON.parse(localStorage.getItem('bth_v03'));if(d)s={...fresh(),...d}}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('bth_v03'));if(d)s={...fresh(),...d};if(s.inside){s.inside=false;if(s.house){s.x=(s.house.x+1)*TILE;s.y=(s.house.y+2)*TILE+18}}}catch(e){}}
 function loop(ts){
  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;clock+=dt;
- if(!document.hidden&&!$('help').classList.contains('on')){move(dt);tick(dt)}
+ if(!document.hidden&&!$('help').classList.contains('on')&&!s.inside){move(dt);tick(dt)}
  draw(clock);
  uiT-=dt;
  if(uiT<=0){uiT=.15;render();drawMini()}
@@ -434,6 +519,7 @@ $('save').onclick=()=>save(false);
 window.addEventListener('blur',()=>{clearInput();save(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save(true);clearInput()}});
 window.addEventListener('pagehide',()=>save(true));
+window.leaveHouse=leaveHouse;window.restAtHome=restAtHome;
 load();render();resize();
 try{if(!localStorage.getItem('bth_help'))openHelp()}catch(e){openHelp()}
 requestAnimationFrame(loop);
