@@ -25,6 +25,7 @@
   <div id="goal"><b>지금 할 일</b><span id="goalText"></span></div>
   <canvas id="mini" width="176" height="176"></canvas>
   <div id="toast"></div>
+  <div id="homeInside" hidden><div class="home-label">🏡 나만의 작은 집</div><div class="home-actions"><button id="restHome">☀️ 잠자기 · 다음 날</button><button id="leaveHome">🚪 밖으로 나가기</button></div></div>
   <div id="controls">
    <div id="pad" aria-label="이동 패드"><i data-d="up">▲</i><i data-d="left">◀</i><i data-d="right">▶</i><i data-d="down">▼</i></div>
    <div id="actions">
@@ -40,6 +41,7 @@
    <button data-tab="fish">🎣 낚시</button>
    <button data-tab="cook">🍲 요리</button>
    <button data-tab="bag">🎒 가방</button>
+   <button data-tab="house">🏠 집</button>
   </div>
   <div id="sheet"></div>
  </aside>
@@ -64,6 +66,8 @@
   <p>씨앗 종류 바꾸기와 씨앗 사기는 <b>농사</b> 메뉴에 있어요.</p>
   <h4>🎣 낚시</h4>
   <p>연못이나 바닷가 옆에서 <b>낚시</b>를 누르고 잠깐 기다려요. 움직이면 취소돼요. 물고기는 <b>낚시</b> 메뉴에서 팔 수 있어요.</p>
+  <h4>🏠 나만의 집</h4>
+  <p>집 메뉴에서 나무 12개, 돌 6개, 코인 30개로 집을 지을 수 있어요. 집 근처에서 행동 버튼을 누르면 들어가고, 안에서 잠자면 다음 날 아침이 돼요.</p>
   <h4>🍲 요리</h4>
   <p>모은 재료로 <b>요리</b> 메뉴에서 만들어요. 만든 음식은 팔아서 코인을 벌 수 있어요.</p>
   <h4>알아두기</h4>
@@ -73,5 +77,6 @@
 </div>
 
 <script src="script.js"></script>
+<script>document.getElementById("leaveHome").addEventListener("click",()=>window.leaveHouse&&window.leaveHouse());document.getElementById("restHome").addEventListener("click",()=>window.restAtHome&&window.restAtHome());</script>
 </body>
 </html>
